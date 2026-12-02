@@ -67,7 +67,11 @@ export function ClimateImpactPage({
   }, [onOpenRelated, copy, relatedStoryTitle]);
   const pageLinks = useMemo(() => {
     if (!onOpenRelated || !page) return [];
-    return relatedTargetsForHazard(page.id).map((target) => ({
+    // Other hazards already appear as photo tiles, so only research and
+    // story links are listed here.
+    return relatedTargetsForHazard(page.id)
+      .filter((target) => target.kind !== 'hazard')
+      .map((target) => ({
       target,
       label: labelForRelatedTarget(
         target,
@@ -84,16 +88,23 @@ export function ClimateImpactPage({
   if (page) {
     const { first, middle, last } = splitStoryImages(page.images);
     const midChapterIndex = Math.floor((page.chapters.length - 1) / 2);
+    const others = pages.filter((item) => item.id !== page.id);
     return (
-      <article className="detail climate-impact" aria-label={hazardTitle(page.id, copy)}>
+      <article className="climate-article climate-impact" aria-label={hazardTitle(page.id, copy)}>
         <AutoplayScroll />
-        <button className="back" type="button" onClick={onBack}>
-          {copy.backClimate}
-        </button>
-        <p className="story-type">{copy.climateImpact}</p>
-        <h1>{hazardTitle(page.id, copy)}</h1>
-        <p className="story-lede">{page.lede}</p>
-        <StorySpread images={first} className="story-spread-first" />
+        <header className="climate-hero">
+          {first[0] ? <img src={first[0]} alt="" /> : null}
+          <div className="climate-hero-text">
+            <button className="climate-back" type="button" onClick={onBack}>
+              {copy.backClimate}
+            </button>
+            <p className="climate-kicker">{copy.climateImpact}</p>
+            <h1>{hazardTitle(page.id, copy)}</h1>
+            <p className="story-lede">{page.lede}</p>
+          </div>
+        </header>
+        <div className="climate-body">
+        <StorySpread images={first.slice(1)} className="story-spread-first" />
         {page.paragraphs.map((paragraph) => (
           <p key={paragraph.slice(0, 48)}>{paragraph}</p>
         ))}
@@ -128,30 +139,52 @@ export function ClimateImpactPage({
             </div>
           ) : null;
         })}
+        <section className="climate-more">
+          <h2>{copy.otherHazards}</h2>
+          <div className="climate-more-grid">
+            {others.map((item) => (
+              <HazardTile key={item.id} id={item.id} image={item.images[0]} onSelect={onSelect} />
+            ))}
+          </div>
+        </section>
         {onOpenRelated ? <RelatedLinks links={pageLinks} onOpen={onOpenRelated} /> : null}
         <MediaSources entries={mediaSourceList(page.images, page.videos)} />
         <MediaSourceCredit credit={climateMediaCredit(page)} />
+        </div>
       </article>
     );
   }
 
   return (
-    <article className="detail climate-impact climate-impact-hub" aria-label={copy.climateImpact}>
-      <p className="story-type">{copy.climateImpact}</p>
-      <h1>{copy.climateImpact}</h1>
-      <p className="story-lede">{hub.lede}</p>
+    <article className="climate-impact climate-impact-hub" aria-label={copy.climateImpact}>
+      <header className="climate-hero is-hub is-mosaic">
+        {/* One photo per hazard, as a mosaic behind the title. */}
+        <div className="climate-mosaic" aria-hidden="true">
+          {pages.map((item) =>
+            item.images[0] ? <img key={item.id} src={item.images[0]} alt="" /> : null,
+          )}
+        </div>
+        <div className="climate-hero-text">
+          <p className="climate-kicker">ICE Institute · SIMAD University</p>
+          <h1>{copy.climateImpact}</h1>
+          <p className="story-lede">{hub.lede}</p>
+        </div>
+      </header>
+      <div className="climate-hub-body">
+      <h2 className="climate-section-title">{copy.hazardsHeading}</h2>
       <div className="climate-impact-grid">
-        {pages.map((item) => (
+        {pages.map((item, index) => (
           <button
             key={item.id}
             type="button"
-            className="climate-impact-card"
+            className={index === 0 ? 'climate-impact-card is-big' : 'climate-impact-card'}
             onClick={() => onSelect(item.id)}
           >
             {item.images[0] ? <img loading="lazy" decoding="async" src={item.images[0]} alt="" /> : null}
-            <p className="story-type">{copy.climateImpact}</p>
-            <h2>{hazardTitle(item.id, copy)}</h2>
-            <p>{item.lede}</p>
+            <span className="climate-impact-card-text">
+              <h2>{hazardTitle(item.id, copy)}</h2>
+              <p>{item.lede}</p>
+            </span>
           </button>
         ))}
       </div>
@@ -163,6 +196,26 @@ export function ClimateImpactPage({
         )}
       />
       <MediaSourceCredit credit={{ text: formatMediaSourceCredit('ICE Institute') }} />
+      </div>
     </article>
+  );
+}
+
+/** Small photo tile linking to another hazard page. */
+function HazardTile({
+  id,
+  image,
+  onSelect,
+}: {
+  id: ClimateHazardId;
+  image: string | undefined;
+  onSelect: (id: ClimateHazardId) => void;
+}) {
+  const { copy } = useLocale();
+  return (
+    <button type="button" className="climate-tile" onClick={() => onSelect(id)}>
+      {image ? <img loading="lazy" decoding="async" src={image} alt="" /> : null}
+      <span>{hazardTitle(id, copy)}</span>
+    </button>
   );
 }

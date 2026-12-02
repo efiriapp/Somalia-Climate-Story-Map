@@ -54,7 +54,7 @@ All map sources are free, need no account or API key, and allow public use:
 | Satellite | EOX Sentinel-2 cloudless **2016** | CC BY 4.0 (later years are non-commercial, so they are not used) |
 | Terrain | Streets + hillshade from AWS Terrain Tiles (Mapzen/Tilezen) | Open data, credit shown on the map |
 
-Browsers without WebGL2 fall back to plain OpenStreetMap image tiles. Sources can be changed with `VITE_*` settings (see `.env.example` and `src/application/tile-sources.ts`). Fonts (Inter, Noto Sans Arabic) and flags are bundled, so the site loads nothing from Google or flag servers.
+Browsers without WebGL2 fall back to plain OpenStreetMap image tiles. Sources can be changed with `VITE_*` settings (see `.env.example` and `src/application/tile-sources.ts`). Fonts (Poppins, Noto Sans Arabic) and flags are bundled, so the site loads nothing from Google or flag servers.
 
 ## Flood Watch and Drought Watch
 

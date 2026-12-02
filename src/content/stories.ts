@@ -448,6 +448,7 @@ export const stories: Story[] = [
       { label: 'Far-libaax, Hiiraan', value: 'About 180 households' },
       { label: 'Lower Juba', value: '340+ pastoralist and farming households' },
     ],
+    cover: '/images/ice-stories/mudug.jpg',
     images: [
       '/images/ice-stories/simad-drought-hero.jpg',
       '/images/ice-stories/mudug.jpg',

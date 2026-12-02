@@ -202,7 +202,7 @@ export function StoryDetail({ story, onBack, onOpenRelated, relatedStoryTitle }:
 
       {source ? (
         <section className="story-source" aria-label={copy.storyMapLocation}>
-          <h2>📍 {copy.storyMapLocation}</h2>
+          <h2>{copy.storyMapLocation}</h2>
           <dl>
             <div>
               <dt>{copy.place}</dt>
@@ -226,7 +226,7 @@ export function StoryDetail({ story, onBack, onOpenRelated, relatedStoryTitle }:
             </div>
             <div>
               <dt>{copy.impactAreas}</dt>
-              <dd>{source.impactAreas.join(' • ')}</dd>
+              <dd>{source.impactAreas.join(', ')}</dd>
             </div>
             <div>
               <dt>{featuredEntityLabel(story, copy)}</dt>
@@ -241,8 +241,9 @@ export function StoryDetail({ story, onBack, onOpenRelated, relatedStoryTitle }:
                 <dt>{row.label}</dt>
                 <dd>
                   {/^https?:\/\//.test(row.value) ? (
-                    <a href={row.value} target="_blank" rel="noreferrer">
-                      {row.value}
+                    <a className="story-source-link" href={row.value} target="_blank" rel="noreferrer">
+                      {shortLink(row.value)}
+                      <span aria-hidden="true"> ↗</span>
                     </a>
                   ) : (
                     row.value
@@ -273,4 +274,15 @@ export function StoryDetail({ story, onBack, onOpenRelated, relatedStoryTitle }:
       <MediaSourceCredit credit={storyMediaCredit(story)} />
     </article>
   );
+}
+
+/** Shows a link as its site and path, e.g. "ice.simad.edu.so/about". */
+function shortLink(url: string): string {
+  try {
+    const { hostname, pathname } = new URL(url);
+    const path = pathname.replace(/\/$/, '');
+    return `${hostname.replace(/^www\./, '')}${path}`;
+  } catch {
+    return url;
+  }
 }

@@ -23,8 +23,8 @@
     "data:charcoal": "node ./scripts/charcoal-areas.mjs"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.2.6",
     "@fontsource/noto-sans-arabic": "^5.2.6",
+    "@fontsource/poppins": "^5.3.0",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "flag-icons": "^7.5.0",
     "leaflet": "^1.9.4",
