@@ -15,7 +15,7 @@ import { BASELINE_PERIOD, DROUGHT_TOWNS } from '../../content/watch-baselines';
 import { AutoplayScroll } from '../chrome/AutoplayScroll';
 import { useLocale } from '../chrome/LocaleContext';
 import { somaliaToday, useOpenMeteo } from '../useOpenMeteo';
-import { STATUS_COLOR, StatusBadge, StatusLegend, type StatusTone } from './StatusBadge';
+import { STATUS_COLOR, StatusBadge, StatusIcon, StatusLegend, type StatusTone } from './StatusBadge';
 import { WatchMap } from './WatchMap';
 import { WatchDisclaimer, WatchSources, WatchStatusMessage, type WatchSource } from './WatchSources';
 
@@ -86,6 +86,17 @@ export function DroughtWatchPage() {
   const asOf = readings.find((reading) => reading.asOf)?.asOf ?? null;
   const mm = (value: number | null) => (value === null ? '–' : `${value.toLocaleString('en')} ${copy.rainUnit}`);
 
+  // Header headline: the status most towns share, e.g. "9/11 towns · Wetter than normal".
+  const headline = (['very-dry', 'dry', 'normal', 'wet', 'dry-season'] as RainStatus[])
+    .map((status) => ({ status, count: readings.filter((reading) => reading.status === status).length }))
+    .reduce<{ status: RainStatus; count: number } | null>(
+      (top, item) => (item.count > 0 && (top === null || item.count > top.count) ? item : top),
+      null,
+    );
+
+  // "% of normal" → big "%" figure plus the rest of the phrase as a caption.
+  const ofNormal = copy.rainOfNormal.replace(/^%\s*/, '');
+
   const row = (reading: TownReading) => {
     const status = reading.status;
     const fill = reading.percent === null ? 0 : Math.min(reading.percent, SCALE_MAX) / SCALE_MAX;
@@ -95,42 +106,90 @@ export function DroughtWatchPage() {
           <h3>{name(reading)}</h3>
           {status ? <StatusBadge tone={TONE[status]} label={label[status]} hint={hint[status]} /> : null}
         </div>
+        {reading.percent !== null ? (
+          <p className="rain-percent">
+            <strong>{reading.percent}%</strong> <span>{ofNormal}</span>
+          </p>
+        ) : null}
         {reading.percent !== null && status ? (
           <div className="rain-meter" aria-hidden="true">
             <span className="rain-meter-fill" style={{ width: `${fill * 100}%`, background: STATUS_COLOR[TONE[status]] }} />
             <span className="rain-meter-mark" style={{ insetInlineStart: '50%' }} />
           </div>
         ) : null}
-        <p className="rain-figures">
-          {reading.percent !== null ? (
-            <strong>
-              {reading.percent}
-              {copy.rainOfNormal}
-            </strong>
-          ) : null}
-          <span>
-            {copy.rainLast90}: {mm(reading.observed)}
-          </span>
-          <span>
-            {copy.rainNormal90}: {mm(reading.normal)}
-          </span>
-          <span>
-            {copy.rainNext16}: {mm(reading.forecast)}
-          </span>
-        </p>
+        <dl className="rain-figures">
+          <div>
+            <dt>{copy.rainLast90}</dt>
+            <dd>{mm(reading.observed)}</dd>
+          </div>
+          <div>
+            <dt>{copy.rainNormal90}</dt>
+            <dd>{mm(reading.normal)}</dd>
+          </div>
+          <div>
+            <dt>{copy.rainNext16}</dt>
+            <dd>{mm(reading.forecast)}</dd>
+          </div>
+        </dl>
       </li>
     );
   };
 
   return (
-    <article className="detail watch-page" aria-label={copy.droughtWatch}>
+    <article className="watch-page watch-page-wide" aria-label={copy.droughtWatch}>
       <AutoplayScroll />
-      <h1>{copy.droughtWatch}</h1>
-      <p className="watch-intro">{copy.droughtWatchIntro}</p>
+      <header className="watch-hero has-headline">
+        <div className="watch-hero-inner">
+          <div className="watch-hero-main">
+          <p className="watch-kicker">{copy.droughtKicker}</p>
+          <h1>{copy.droughtWatch}</h1>
+          <p className="watch-intro">{copy.droughtWatchIntro}</p>
+          <ul className="watch-summary" aria-label={copy.watchStatus}>
+            {readings.length ? (
+              <li>
+                <strong>{readings.length}</strong> {copy.townsWord}
+              </li>
+            ) : null}
+            {(['very-dry', 'dry', 'normal', 'wet', 'dry-season'] as RainStatus[]).map((status) => {
+              const count = readings.filter((reading) => reading.status === status).length;
+              return count ? (
+                <li key={status}>
+                  <StatusIcon tone={TONE[status]} />
+                  <strong>{count}</strong> {label[status]}
+                </li>
+              ) : null;
+            })}
+            <li className="watch-summary-text">
+              <span>
+                {copy.seasonNow}: <strong>{seasonLabel[seasonFor(todayIso)]}</strong>
+              </span>
+            </li>
+            {asOf ? (
+              <li className="watch-summary-date">
+                {copy.watchUpdated} {date(asOf)}
+              </li>
+            ) : null}
+          </ul>
+          </div>
+          {headline ? (
+            <div className="watch-headline">
+              <p className="watch-headline-number">
+                {headline.count}
+                <span>/{readings.length}</span>
+              </p>
+              <p className="watch-headline-caption">
+                {copy.townsWord}
+                <strong>
+                  <StatusIcon tone={TONE[headline.status]} size={14} />
+                  {label[headline.status]}
+                </strong>
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </header>
+      <div className="watch-body">
       <WatchDisclaimer />
-      <p className="watch-season">
-        <strong>{copy.seasonNow}:</strong> {seasonLabel[seasonFor(todayIso)]}
-      </p>
       <StatusLegend
         items={(['very-dry', 'dry', 'normal', 'wet', 'dry-season'] as RainStatus[]).map((status) => ({
           tone: TONE[status],
@@ -142,11 +201,6 @@ export function DroughtWatchPage() {
 
       {readings.length ? (
         <>
-          {asOf ? (
-            <p className="watch-how">
-              {copy.watchUpdated} {date(asOf)}
-            </p>
-          ) : null}
           <WatchMap
             label={copy.watchMap}
             points={readings.map((reading) => ({
@@ -191,6 +245,7 @@ export function DroughtWatchPage() {
         </>
       ) : null}
       <WatchSources sources={SOURCES} />
+      </div>
     </article>
   );
 }

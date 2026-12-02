@@ -127,10 +127,35 @@ export function FloodWatchPage() {
       .reduce<FlowStatus>((worst, reading) => (ORDER[reading.status] < ORDER[worst] ? reading.status : worst), 'normal');
 
   return (
-    <article className="detail watch-page" aria-label={copy.floodWatch}>
+    <article className="watch-page flood-watch" aria-label={copy.floodWatch}>
       <AutoplayScroll />
-      <h1>{copy.floodWatch}</h1>
-      <p className="watch-intro">{copy.floodWatchIntro}</p>
+      <header className="watch-hero">
+        <div className="watch-hero-inner">
+          <p className="watch-kicker">{copy.floodKicker}</p>
+          <h1>{copy.floodWatch}</h1>
+          <p className="watch-intro">{copy.floodWatchIntro}</p>
+          {readings.length ? (
+            <ul className="watch-summary" aria-label={copy.watchStatus}>
+              <li>
+                <strong>{readings.length}</strong> {copy.stationsWord}
+              </li>
+              {(['high', 'elevated', 'normal'] as FlowStatus[]).map((status) => {
+                const count = readings.filter((reading) => reading.status === status).length;
+                return count ? (
+                  <li key={status}>
+                    <StatusIcon tone={TONE[status]} />
+                    <strong>{count}</strong> {statusLabel[status]}
+                  </li>
+                ) : null;
+              })}
+              <li className="watch-summary-date">
+                {copy.watchUpdated} {date(todayIso)}
+              </li>
+            </ul>
+          ) : null}
+        </div>
+      </header>
+      <div className="watch-body">
       <WatchDisclaimer />
       <StatusLegend
         items={(['normal', 'elevated', 'high'] as FlowStatus[]).map((status) => ({
@@ -207,7 +232,7 @@ export function FloodWatchPage() {
                           setRiver(reading.station.river);
                           setStationId(reading.station.id);
                         }}>
-                          <StatusIcon tone={TONE[reading.status]} />
+                          <StatusIcon tone={TONE[reading.status]} label={statusLabel[reading.status]} />
                           <span className="side-list-name">{name(reading)}</span>
                           <span className="side-list-value">
                             {reading.today ? formatFlow(reading.today.value) : '–'} {copy.flowUnit}
@@ -256,6 +281,7 @@ export function FloodWatchPage() {
       ) : null}
       <FloodHistoryMap />
       <WatchSources sources={SOURCES} />
+      </div>
     </article>
   );
 }

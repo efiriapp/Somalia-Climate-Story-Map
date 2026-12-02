@@ -116,10 +116,66 @@ export function ForestWatchPage() {
     </label>
   );
 
+  // Headline figures for the chosen years: total loss, most affected state, worst year.
+  const [startYear, endYear] = [Math.min(from, to), Math.max(from, to)];
+  const inRange = lossData
+    ? lossData.total
+        .map((ha, i) => ({ year: lossData.firstYear + i, ha }))
+        .filter((point) => point.year >= startYear && point.year <= endYear)
+    : [];
+  const totalKm2 = inRange.reduce((sum, point) => sum + point.ha, 0) / 100;
+  const worst = inRange.reduce<{ year: number; ha: number } | null>(
+    (top, point) => (top === null || point.ha > top.ha ? point : top),
+    null,
+  );
+  const topState = lossData ? lossByUnit(lossData, 'state', from, to)[0] : undefined;
+  const km2 = (value: number) => `${value.toLocaleString('en', { maximumFractionDigits: 1 })} ${copy.km2}`;
+
   return (
-    <article className="detail watch-page" aria-label={copy.forestWatch}>
-      <h1>{copy.forestWatch}</h1>
-      <p className="watch-intro">{copy.forestWatchIntro}</p>
+    <article className="watch-page watch-page-wide" aria-label={copy.forestWatch}>
+      <header className="split-hero">
+        <div className="split-hero-text">
+          <p className="watch-kicker">{copy.forestKicker}</p>
+          <h1>{copy.forestWatch}</h1>
+          <p className="watch-intro">{copy.forestWatchIntro}</p>
+          {lossData ? (
+            <ul className="watch-summary" aria-label={copy.forestLoss}>
+              {topState ? (
+                <li>
+                  {copy.forestMostLoss}: <strong>{topState.name}</strong> ({km2(topState.ha / 100)})
+                </li>
+              ) : null}
+              {worst && worst.ha > 0 ? (
+                <li>
+                  {copy.forestWorstYear}: <strong>{worst.year}</strong> ({km2(worst.ha / 100)})
+                </li>
+              ) : null}
+            </ul>
+          ) : null}
+        </div>
+        {lossData ? (
+          <div className="split-hero-visual">
+            <p>
+              <strong>{km2(totalKm2)}</strong> {copy.forestLostWord} · {years}
+            </p>
+            {/* Loss per year in the chosen range; the full chart is in the side panel. */}
+            <div className="split-hero-bars" aria-hidden="true">
+              {inRange.map((point) => (
+                <span
+                  key={point.year}
+                  title={`${point.year}: ${km2(point.ha / 100)}`}
+                  style={{ height: `${worst && worst.ha > 0 ? Math.max(3, (point.ha / worst.ha) * 100) : 3}%` }}
+                />
+              ))}
+            </div>
+            <div className="split-hero-years" aria-hidden="true">
+              <span>{startYear}</span>
+              <span>{endYear}</span>
+            </div>
+          </div>
+        ) : null}
+      </header>
+      <div className="watch-body">
       <WatchMap
         points={[]}
         label={copy.forestWatch}
@@ -191,6 +247,7 @@ export function ForestWatchPage() {
         {boundary && admin ? <AdminBoundaries key={boundary} level={boundary} data={admin} /> : null}
       </WatchMap>
       <WatchSources sources={SOURCES} />
+      </div>
     </article>
   );
 }

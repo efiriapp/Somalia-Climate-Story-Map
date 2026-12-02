@@ -25,6 +25,8 @@ export type Story = {
   summary: string;
   body: string;
   images: string[];
+  /** Photo for catalog cards when the first image is not a good cover (e.g. a scanned statement). */
+  cover?: string;
   country: string;
   website: string;
   featuredPerson?: string;

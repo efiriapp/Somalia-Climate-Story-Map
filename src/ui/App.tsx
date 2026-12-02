@@ -1,5 +1,4 @@
-import { Suspense, lazy, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
-import { flagIconUrl } from '../application/country-flag';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { filterCatalog } from '../application/filter-catalog';
 import { chromeCopy, formatLocaleDate, type Locale } from '../application/locale';
 import { localizeStory } from '../application/localize-content';
@@ -18,7 +17,7 @@ import { LocaleProvider } from './chrome/LocaleContext';
 import { AutoplayProvider } from './chrome/AutoplayContext';
 import { SiteFooter } from './chrome/SiteFooter';
 import { ErrorBoundary } from './chrome/ErrorBoundary';
-import { StoryList } from './catalog/StoryList';
+import { EditorialCatalog } from './catalog/EditorialCatalog';
 import { GLOBAL_STAGE_CARD_ID, withGlobalStageCard } from '../application/global-stage-card';
 import { ClimateImpactPage } from './catalog/ClimateImpactPage';
 import { MediaSourceCredit } from './catalog/MediaSourceCredit';
@@ -47,6 +46,7 @@ const DroughtWatchPage = lazy(() =>
 import type { Screen } from '../application/route';
 import { useHashRoute } from './useHashRoute';
 import { usePageMeta } from './usePageMeta';
+import { useHeaderLayout } from './useHeaderLayout';
 
 /** Stories shows ICE stories and ICE at Global Stage events together. */
 const catalogTypesFor = (screen: Screen): ContentType[] =>
@@ -56,7 +56,9 @@ const catalogTypesFor = (screen: Screen): ContentType[] =>
 export default function App() {
   const [draft, setDraft] = useState<FilterCriteria>(defaultFilterCriteria);
   const [applied, setApplied] = useState<FilterCriteria>(defaultFilterCriteria);
-  const [advancedOpen, setAdvancedOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const [route, navigate] = useHashRoute();
   const { screen, locale } = route;
   const selectedId = route.storyId;
@@ -66,9 +68,6 @@ export default function App() {
   const setSelectedId = (id: string | null) => go({ storyId: id });
   const setImpactHazard = (id: ClimateHazardId | null) => go({ hazard: id });
   const copy = chromeCopy(locale);
-  const ukFlagSrc = flagIconUrl('United Kingdom');
-  const soFlagSrc = flagIconUrl('Somalia');
-  const saFlagSrc = flagIconUrl('Saudi Arabia');
 
   const localizedCatalog = useMemo(
     () => catalog.map((story) => localizeStory(story, locale)),
@@ -79,6 +78,15 @@ export default function App() {
       localizedCatalog.filter((story) => catalogTypesFor(screen).includes(story.type)),
     [localizedCatalog, screen],
   );
+  // The Stories card for ICE at Global Stage uses the newest event's photo.
+  const newestEventImage = useMemo(
+    () =>
+      scoped
+        .filter((story) => story.type === 'global-stage' && story.images[0])
+        .reduce<(typeof scoped)[number] | undefined>((a, b) => (!a || b.date > a.date ? b : a), undefined)
+        ?.images[0],
+    [scoped],
+  );
   const matches = useMemo(() => {
     const found = filterCatalog(scoped, applied);
     // Stories page: ICE at Global Stage is one card that opens the globe.
@@ -86,11 +94,11 @@ export default function App() {
       ? withGlobalStageCard(found, {
           title: copy.globalStageTitle,
           summary: copy.globalStageBanner,
-          image: '/images/global-stage/global-stage-map.jpg',
+          image: newestEventImage ?? '/images/global-stage/global-stage-map.jpg',
           place: (count) => `${count} ${copy.globalStageEvents}`,
         })
       : found;
-  }, [scoped, applied, screen, copy.globalStageTitle, copy.globalStageBanner, copy.globalStageEvents]);
+  }, [scoped, applied, screen, copy.globalStageTitle, copy.globalStageBanner, copy.globalStageEvents, newestEventImage]);
   const detail = selectedId ? localizedCatalog.find((story) => story.id === selectedId) : undefined;
 
   useLayoutEffect(() => {
@@ -128,6 +136,26 @@ export default function App() {
     if (!menu || !active || menu.scrollWidth <= menu.clientWidth) return;
     menu.scrollLeft = active.offsetLeft - (menu.clientWidth - active.offsetWidth) / 2;
   }, [screen]);
+
+  const headerFit = useHeaderLayout(
+    headerRef,
+    [copy.navResearch, copy.stories, copy.climateImpact, copy.floodWatch, copy.droughtWatch, copy.forestWatch],
+    copy.platformLines,
+  );
+
+  // The phone menu closes when the page or language changes, and on Escape.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [screen, locale, selectedId, headerFit]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   const openScreen = (next: Screen) => {
     go({ screen: next, storyId: null, hazard: null });
@@ -182,11 +210,83 @@ export default function App() {
       }))
     : [];
 
+  const filtering =
+    applied.query.trim() !== '' ||
+    applied.region !== 'all' ||
+    applied.district !== 'all' ||
+    applied.themes.length > 0 ||
+    applied.year !== 'all' ||
+    applied.sdgs.length > 0 ||
+    applied.sort !== 'newest';
+
+  const searchInput = (
+    <input
+      className="search-input"
+      aria-label={copy.search}
+      value={draft.query}
+      placeholder={copy.searchPlaceholder}
+      onChange={(event) => {
+        const next = { ...draft, query: event.target.value };
+        setDraft(next);
+        setApplied(next);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          setApplied(draft);
+        }
+      }}
+    />
+  );
+
+  const filterPanel = (
+    <FilterPanel
+      stories={scoped}
+      draft={draft}
+      onDraftChange={(next) => {
+        setDraft(next);
+        setApplied(next);
+      }}
+      onApply={() => {
+        setApplied(draft);
+        setSelectedId(null);
+      }}
+    />
+  );
+
+  const globalEvents = scoped.filter((story) => story.type === 'global-stage');
+
+  const catalogToolbar = (
+    <div className="editorial-search">
+      <div className="editorial-search-row">
+        {searchInput}
+        <button
+          className={filtersOpen ? 'editorial-filter-toggle is-open' : 'editorial-filter-toggle'}
+          type="button"
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          {copy.filtersToggle}
+        </button>
+      </div>
+      {filtersOpen ? filterPanel : null}
+    </div>
+  );
+
   return (
     <LocaleProvider locale={locale} setLocale={setLocale}>
     <AutoplayProvider>
     <div>
-      <header className="site-header">
+      <header
+        ref={headerRef}
+        className={[
+          'site-header',
+          headerFit === 'compact' ? 'nav-compact' : '',
+          headerFit === 'collapsed' ? 'nav-collapsed' : '',
+          menuOpen ? 'menu-open' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         <div className="topbar">
           <img
             className="topbar-logo topbar-brand"
@@ -195,16 +295,8 @@ export default function App() {
             width={760}
             height={225}
           />
-          <div className="topbar-title" role="heading" aria-level={1} aria-label={copy.platform}>
-            <span
-              className="topbar-title-text"
-              aria-hidden="true"
-              style={
-                {
-                  '--title-chars': Math.max(...copy.platformLines.map((line) => line.length)),
-                } as CSSProperties
-              }
-            >
+          <div className="topbar-title" aria-label={copy.platform}>
+            <span className="topbar-title-text" aria-hidden="true">
               {copy.platformLines.map((line, index) => (
                 <span className={index === 0 ? 'topbar-title-line' : 'topbar-title-line accent'} key={line}>
                   {line}
@@ -217,9 +309,6 @@ export default function App() {
             role="group"
             aria-label={copy.languageToggleLabel}
           >
-            <span className="nav-language-track" aria-hidden="true">
-              <span className="nav-language-thumb" />
-            </span>
             <button
               type="button"
               className="nav-language-option nav-language-en"
@@ -228,16 +317,8 @@ export default function App() {
               onClick={() => setLocale('en')}
             >
               <span className="nav-language-label" aria-hidden="true">EN</span>
-              {ukFlagSrc ? (
-                <img
-                  className="nav-language-flag nav-language-flag-en"
-                  src={ukFlagSrc}
-                  alt=""
-                  width={32}
-                  height={22}
-                />
-              ) : null}
             </button>
+            <span className="nav-language-sep" aria-hidden="true">·</span>
             <button
               type="button"
               className="nav-language-option nav-language-so"
@@ -246,16 +327,8 @@ export default function App() {
               onClick={() => setLocale('so')}
             >
               <span className="nav-language-label" aria-hidden="true">SO</span>
-              {soFlagSrc ? (
-                <img
-                  className="nav-language-flag nav-language-flag-so"
-                  src={soFlagSrc}
-                  alt=""
-                  width={32}
-                  height={22}
-                />
-              ) : null}
             </button>
+            <span className="nav-language-sep" aria-hidden="true">·</span>
             <button
               type="button"
               className="nav-language-option nav-language-ar"
@@ -264,28 +337,28 @@ export default function App() {
               onClick={() => setLocale('ar')}
             >
               <span className="nav-language-label" aria-hidden="true">AR</span>
-              {saFlagSrc ? (
-                <img
-                  className="nav-language-flag nav-language-flag-ar"
-                  src={saFlagSrc}
-                  alt=""
-                  width={32}
-                  height={22}
-                />
-              ) : null}
             </button>
             <span className="visually-hidden">{copy.languageToggle}</span>
           </div>
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="primary-menu"
+            aria-label={menuOpen ? copy.menuClose : copy.menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span className="nav-toggle-bars" aria-hidden="true" />
+          </button>
         </div>
-        <nav className="nav" aria-label="Primary">
+        <nav className="nav" id="primary-menu" aria-label="Primary">
           <button
             type="button"
             className={screen === 'research' ? 'active' : ''}
             aria-current={screen === 'research' ? 'page' : undefined}
             onClick={() => openScreen('research')}
           >
-            <NavIcon screen="research" />
-            {copy.research}
+            {copy.navResearch}
           </button>
           <button
             type="button"
@@ -293,7 +366,6 @@ export default function App() {
             aria-current={screen === 'stories' ? 'page' : undefined}
             onClick={() => openScreen('stories')}
           >
-            <NavIcon screen="stories" />
             {copy.stories}
           </button>
           <button
@@ -302,7 +374,6 @@ export default function App() {
             aria-current={screen === 'climate-impact' ? 'page' : undefined}
             onClick={() => openScreen('climate-impact')}
           >
-            <NavIcon screen="climate-impact" />
             {copy.climateImpact}
           </button>
           <button
@@ -311,7 +382,6 @@ export default function App() {
             aria-current={screen === 'flood-watch' ? 'page' : undefined}
             onClick={() => openScreen('flood-watch')}
           >
-            <NavIcon screen="flood-watch" />
             {copy.floodWatch}
           </button>
           <button
@@ -320,7 +390,6 @@ export default function App() {
             aria-current={screen === 'drought-watch' ? 'page' : undefined}
             onClick={() => openScreen('drought-watch')}
           >
-            <NavIcon screen="drought-watch" />
             {copy.droughtWatch}
           </button>
           <button
@@ -329,7 +398,6 @@ export default function App() {
             aria-current={screen === 'forest-watch' ? 'page' : undefined}
             onClick={() => openScreen('forest-watch')}
           >
-            <NavIcon screen="forest-watch" />
             {copy.forestWatch}
           </button>
         </nav>
@@ -405,62 +473,45 @@ export default function App() {
           <MediaSources entries={mediaSourceList(storyImages(detail), [], detail)} />
           <MediaSourceCredit credit={storyMediaCredit(detail)} />
         </article>
+      ) : screen === 'research' ? (
+        <EditorialCatalog
+          all={scoped}
+          stories={matches}
+          filtering={filtering}
+          onSelect={setSelectedId}
+          toolbar={catalogToolbar}
+          title={copy.research}
+          intro={copy.researchIntro}
+          stats={[
+            { value: scoped.length, label: copy.statResearch },
+            { value: new Set(scoped.map((story) => story.region).filter(Boolean)).size, label: copy.statRegions },
+            { value: new Set(scoped.flatMap((story) => story.sdgs)).size, label: copy.statSdgs },
+          ]}
+          heroStyle="split"
+          latestLabel={copy.researchLatest}
+          readLabel={copy.readResearch}
+          allLabel={copy.allResearch}
+        />
       ) : (
-        <>
-          <div className="search-wrap">
-            <p className="kicker">{copy.search}</p>
-            <input
-              className="search-input"
-              value={draft.query}
-              placeholder={copy.searchPlaceholder}
-              onChange={(event) => {
-                const next = { ...draft, query: event.target.value };
-                setDraft(next);
-                setApplied(next);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  setApplied(draft);
-                }
-              }}
-            />
-            <button
-              className="advanced-toggle"
-              type="button"
-              onClick={() => setAdvancedOpen((open) => !open)}
-            >
-              {advancedOpen ? '▼' : '►'} {copy.advanced}
-            </button>
-            {advancedOpen ? (
-              <FilterPanel
-                stories={scoped}
-                draft={draft}
-                onDraftChange={(next) => {
-                  setDraft(next);
-                  setApplied(next);
-                }}
-                onApply={() => {
-                  setApplied(draft);
-                  setSelectedId(null);
-                }}
-              />
-            ) : null}
-            <h2 className="section-title">
-              {screen === 'research' ? copy.research : copy.latestStories}
-            </h2>
-          </div>
-          <StoryList
-            stories={matches}
-            selectedId={selectedId}
-            onSelect={(id) => (id === GLOBAL_STAGE_CARD_ID ? openScreen('global-stage') : setSelectedId(id))}
-            typeLabel={
-              screen === 'research'
-                ? copy.researchLabel
-                : (story) => (story.type === 'global-stage' ? copy.globalStage : copy.story)
-            }
-            layout="grid"
-          />
-        </>
+        <EditorialCatalog
+          all={scoped.filter((story) => story.type === 'ice-story')}
+          stories={matches}
+          filtering={filtering}
+          onSelect={(id) => (id === GLOBAL_STAGE_CARD_ID ? openScreen('global-stage') : setSelectedId(id))}
+          toolbar={catalogToolbar}
+          title={copy.stories}
+          intro={copy.storiesIntro}
+          stats={[
+            { value: scoped.filter((story) => story.type === 'ice-story').length, label: copy.statStories },
+            { value: globalEvents.length, label: copy.statEvents },
+            { value: new Set(globalEvents.map((story) => story.country)).size, label: copy.statCountries },
+          ]}
+          slides={4}
+          latestLabel={copy.storiesLatest}
+          readLabel={copy.readStory}
+          allLabel={copy.allStories}
+          badge={(story) => (story.id === GLOBAL_STAGE_CARD_ID ? copy.globalStage : null)}
+        />
       )}
       </Suspense>
       </ErrorBoundary>

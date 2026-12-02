@@ -81,18 +81,23 @@ describe('ICE green brand', () => {
     expect(css).toContain('.date-reel-nav');
   });
 
-  it('makes the platform logos large and the title bold white on forest green', () => {
+  it('keeps a slim, sticky forest-green header with logo, platform name, menu and language switch', () => {
     const css = readFileSync(themePath, 'utf8');
     expect(css).toMatch(/\.site-header \{[\s\S]{0,200}position: sticky;[\s\S]{0,60}top: 0;/);
-    expect(css).toMatch(/\.site-header \{[\s\S]{0,300}backdrop-filter: blur\(/);
+    expect(css).toMatch(/\.site-header \{[\s\S]{0,700}backdrop-filter: blur\(/);
+    expect(css).toMatch(/\.site-header \{[\s\S]{0,400}grid-template-areas: 'logo title nav lang'/);
     expect(css).toContain('--accent: #38c080;');
-    expect(css).toContain("url('/images/header-bg.webp')");
-    expect(css).toMatch(/\.nav > button\.active[\s\S]{0,80}background:\s*var\(--accent\)/);
-    expect(css).toMatch(/\.topbar-logo[\s\S]{0,80}height:\s*(8[0-9]|9[0-9]|1[0-4][0-9])px/);
-    expect(css).toMatch(/\.topbar-title[\s\S]{0,160}color:\s*(#fff|#ffffff|var\(--white\))/i);
-    expect(css).toMatch(/\.topbar-title[\s\S]{0,180}font-weight:\s*900/);
-    expect(css).toMatch(/\.topbar-title[\s\S]{0,240}font-size:\s*clamp\(/);
-    expect(css).toMatch(/\.topbar[\s\S]{0,80}container-type:\s*inline-size/);
+    // Current page: white text with an ICE-green underline (no filled pill).
+    expect(css).toMatch(/\.nav > button::after \{[\s\S]{0,200}background:\s*var\(--accent\)/);
+    expect(css).toMatch(/\.nav > button\.active::after \{[\s\S]{0,60}transform:\s*scaleX\(1\)/);
+    // Menu stays on one row: it tightens, then folds into a menu button; it
+    // never drops to a second row and never hides the platform name.
+    expect(css).not.toContain('is-stacked');
+    expect(css).not.toContain('hide-title');
+    expect(css).toContain('.site-header.nav-compact .nav');
+    expect(css).toMatch(/\.site-header\.nav-collapsed\.menu-open \.nav[\s\S]{0,40}display:\s*flex/);
+    expect(css).toMatch(/\.topbar-logo[\s\S]{0,80}height:\s*40px/);
+    expect(css).toMatch(/\.topbar-title \{[\s\S]{0,300}color:\s*var\(--white\)/);
   });
 
   it('styles the standard site footer in forest green', () => {
@@ -135,24 +140,17 @@ describe('ICE green brand', () => {
     expect(css).toMatch(/\.story-video \+ \.media-source/);
   });
 
-  it('pins the three-way EN–SO–AR language toggle to the right of the primary nav', () => {
+  it('shows the EN · SO · AR language switch as plain text at the end of the header', () => {
     const css = readFileSync(themePath, 'utf8');
-    expect(css).toMatch(/\.nav-language[\s\S]{0,80}margin-left:\s*auto/);
-    expect(css).toContain('.nav-language-label');
-    expect(css).toContain('.nav-language-track');
-    expect(css).toContain('.nav-language-thumb');
-    expect(css).toContain('.nav-language-flag');
-    expect(css).toMatch(/\.nav-language[\s\S]{0,400}border-radius:\s*999px|\.nav-language-track[\s\S]{0,200}border-radius:\s*999px/);
-    expect(css).toMatch(/\.nav-language\.is-so[\s\S]{0,280}\.nav-language-thumb|\.nav-language\.is-so[\s\S]{0,280}translate/);
-    expect(css).toMatch(/\.nav-language\.is-ar[\s\S]{0,280}\.nav-language-thumb/);
-    // Keep EN–SO–AR order and thumb math stable when the page is RTL (Arabic).
-    expect(css).toMatch(/\.nav-language[\s\S]{0,200}direction:\s*ltr/);
-    expect(css).toMatch(/\.nav[\s\S]{0,200}direction:\s*ltr/);
-    // Larger control so labels and flags are easy to see and tap.
-    expect(css).toMatch(/\.nav-language-track[\s\S]{0,400}width:\s*10\.5rem/);
-    expect(css).toMatch(/\.nav-language-label[\s\S]{0,120}font-size:\s*15px/);
-    expect(css).toMatch(/\.nav-language-flag[\s\S]{0,120}width:\s*32px/);
-    expect(css).toMatch(/\.nav-language-option[\s\S]{0,500}min-height:\s*3\.35rem/);
+    expect(css).toMatch(/\.nav-language \{[\s\S]{0,80}justify-self:\s*end/);
+    // Keep EN · SO · AR order when the page is RTL (Arabic).
+    expect(css).toMatch(/\.nav-language \{[\s\S]{0,120}direction:\s*ltr/);
+    expect(css).toContain('.nav-language-sep');
+    expect(css).not.toContain('.nav-language-track');
+    expect(css).not.toContain('.nav-language-flag');
+    // Current language bold white; the others softer.
+    expect(css).toMatch(/\.nav-language-option\[aria-pressed='true'\] \{[\s\S]{0,80}color:\s*var\(--white\)/);
+    expect(css).toMatch(/\.nav-language-option \{[\s\S]{0,200}color:\s*rgba\(255, 255, 255, 0\.6\)/);
     expect(css).toContain('.visually-hidden');
   });
 
@@ -173,11 +171,14 @@ describe('ICE green brand', () => {
     expect(css).toMatch(/\.related-link-card[\s\S]{0,280}(var\(--forest\)|#063D39)/);
   });
 
-  it('lets three Climate Impact hub cards fill the screen with large photos', () => {
+  it('shows the Climate Impact hazards as a featured photo grid (one large, four small)', () => {
     const css = readFileSync(themePath, 'utf8');
-    expect(css).toMatch(/\.climate-impact-hub[\s\S]{0,120}max-width:\s*min\(1180px/);
-    expect(css).toMatch(/\.climate-impact-grid[\s\S]{0,160}repeat\(3,\s*1fr\)/);
-    expect(css).toMatch(/\.climate-impact-card img[\s\S]{0,120}height:\s*2[6-9][0-9]px/);
+    expect(css).toMatch(/\.climate-impact-grid \{[\s\S]{0,80}grid-template-columns:\s*2fr 1fr 1fr/);
+    expect(css).toMatch(/\.climate-impact-card\.is-big \{[\s\S]{0,40}grid-row:\s*span 2/);
+    expect(css).toMatch(/\.climate-impact-card img \{[\s\S]{0,200}object-fit:\s*cover/);
+    // Hub and hazard pages open with a full-width photo header.
+    expect(css).toContain('.climate-hero');
+    expect(css).toContain('.climate-more-grid');
   });
 
   it('spreads Climate Impact photos as full-width or small rows, not one packed top gallery', () => {

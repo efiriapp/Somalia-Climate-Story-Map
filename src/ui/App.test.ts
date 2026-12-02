@@ -39,10 +39,10 @@ describe('platform topbar', () => {
     expect(source).toContain('chromeCopy');
     // The language switcher lives in the header, before the page menu.
     expect(source.indexOf('nav-language')).toBeLessThan(source.indexOf('<nav className="nav"'));
-    expect(source).toContain('flagIconUrl');
-    expect(source).toContain("flagIconUrl('Somalia')");
-    expect(source).toContain("flagIconUrl('United Kingdom')");
-    expect(source).toContain("flagIconUrl('Saudi Arabia')");
+    // Option A style: plain EN · SO · AR text, no flags or sliding pill.
+    expect(source).not.toContain('flagIconUrl');
+    expect(source).not.toContain('nav-language-track');
+    expect(source).toContain('nav-language-sep');
     expect(source).toContain('nav-language-label');
     expect(source).toContain('nav-language-en');
     expect(source).toContain('nav-language-so');
@@ -50,12 +50,6 @@ describe('platform topbar', () => {
     expect(source).toContain('>EN<');
     expect(source).toContain('>SO<');
     expect(source).toContain('>AR<');
-    expect(source).toContain('nav-language-track');
-    expect(source).toContain('nav-language-thumb');
-    expect(source).toContain('nav-language-flag');
-    expect(source).toContain('nav-language-flag-en');
-    expect(source).toContain('nav-language-flag-so');
-    expect(source).toContain('nav-language-flag-ar');
     expect(source).toContain("setLocale('en')");
     expect(source).toContain("setLocale('so')");
     expect(source).toContain("setLocale('ar')");
@@ -63,16 +57,14 @@ describe('platform topbar', () => {
     expect(source).toMatch(/document\.documentElement\.lang\s*=\s*locale/);
     expect(source).toMatch(/document\.documentElement\.dir\s*=\s*locale === 'ar' \? 'rtl' : 'ltr'/);
     expect(source).not.toMatch(/setLocale\(locale === 'en' \? 'so' : 'en'\)/);
-    // Each locale button owns its flag so the visible switcher hits setLocale.
-    expect(source).toMatch(
-      /className="nav-language-option nav-language-en"(?:(?!<\/button>)[\s\S])*nav-language-flag-en(?:(?!<\/button>)[\s\S])*<\/button>/,
-    );
-    expect(source).toMatch(
-      /className="nav-language-option nav-language-so"(?:(?!<\/button>)[\s\S])*nav-language-flag-so(?:(?!<\/button>)[\s\S])*<\/button>/,
-    );
-    expect(source).toMatch(
-      /className="nav-language-option nav-language-ar"(?:(?!<\/button>)[\s\S])*nav-language-flag-ar(?:(?!<\/button>)[\s\S])*<\/button>/,
-    );
+    // Each locale button owns its label so the visible switcher hits setLocale.
+    for (const code of ['en', 'so', 'ar']) {
+      expect(source).toMatch(
+        new RegExp(
+          `className="nav-language-option nav-language-${code}"(?:(?!</button>)[\\s\\S])*setLocale\\('${code}'\\)(?:(?!</button>)[\\s\\S])*>${code.toUpperCase()}<`,
+        ),
+      );
+    }
   });
 
   it('credits research-story photos when the simple detail page shows an image', () => {
