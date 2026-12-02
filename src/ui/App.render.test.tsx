@@ -9,8 +9,8 @@ import App from './App';
  * Behaviour tests: render the real app and drive it like a visitor, checking
  * what appears on screen and in the address bar rather than source text.
  */
-const setHash = (hash: string) => {
-  window.history.replaceState(null, '', `/${hash}`);
+const setPath = (path: string) => {
+  window.history.replaceState(null, '', path);
 };
 
 const goBack = async () => {
@@ -22,7 +22,7 @@ const goBack = async () => {
 
 beforeEach(() => {
   window.localStorage.clear();
-  setHash('');
+  setPath('/');
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   window.matchMedia ??= ((query: string) => ({
     matches: false,
@@ -45,7 +45,7 @@ const navButton = (label: string) =>
 describe('App routing', () => {
   it('opens on the Stories catalog and writes a canonical address', () => {
     render(<App />);
-    expect(window.location.hash).toBe('#/en/stories');
+    expect(window.location.pathname).toBe('/');
     expect(screen.getByRole('heading', { level: 1, name: CHROME.en.stories })).toBeTruthy();
   });
 
@@ -55,16 +55,16 @@ describe('App routing', () => {
       fireEvent.click(navButton(CHROME.en.climateImpact));
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(window.location.hash).toBe('#/en/climate-impact');
+    expect(window.location.pathname).toBe('/climate-impact');
     expect(navButton(CHROME.en.climateImpact)!.className).toBe('active');
 
     await goBack();
-    expect(window.location.hash).toBe('#/en/stories');
+    expect(window.location.pathname).toBe('/');
     expect(screen.getByRole('heading', { level: 1, name: CHROME.en.stories })).toBeTruthy();
   });
 
   it('opens a shared Climate Impact hazard link directly', () => {
-    setHash('#/en/climate-impact/floods');
+    setPath('/climate-impact/floods');
     render(<App />);
     expect(navButton(CHROME.en.climateImpact).className).toBe('active');
     expect(document.title).toContain(CHROME.en.platform);
@@ -72,7 +72,7 @@ describe('App routing', () => {
 
   it('opens a shared story link and titles the tab with the story', async () => {
     const story = stories.find((item) => item.type === 'ice-story')!;
-    setHash(`#/en/stories/${story.id}`);
+    setPath(`/stories/${story.id}`);
     render(<App />);
     expect(await screen.findByRole('heading', { level: 1, name: story.title }, { timeout: 5000 })).toBeTruthy();
     expect(document.title).toBe(`${story.title} | ${CHROME.en.platform}`);
@@ -81,13 +81,13 @@ describe('App routing', () => {
 
 describe('App language', () => {
   it('switches to Arabic right-to-left, keeps the page, and remembers the choice', async () => {
-    setHash('#/en/climate-impact');
+    setPath('/climate-impact');
     render(<App />);
     await act(async () => {
       fireEvent.click(within(document.querySelector<HTMLElement>('.site-header')!).getByRole('button', { name: CHROME.en.languageArabic }));
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(window.location.hash).toBe('#/ar/climate-impact');
+    expect(window.location.pathname).toBe('/ar/climate-impact');
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('ar');
     expect(window.localStorage.getItem('ice-story-map:locale')).toBe('ar');
@@ -96,7 +96,7 @@ describe('App language', () => {
   it('uses the remembered language when the address has none', () => {
     window.localStorage.setItem('ice-story-map:locale', 'so');
     render(<App />);
-    expect(window.location.hash).toBe('#/so/stories');
+    expect(window.location.pathname).toBe('/so/');
     expect(navButton(CHROME.so.stories)).toBeTruthy();
   });
 });
@@ -142,13 +142,13 @@ describe('Stories with ICE at Global Stage', () => {
       fireEvent.click(card);
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(window.location.hash).toBe('#/en/global-stage');
+    expect(window.location.pathname).toBe('/global-stage');
   });
 });
 
 describe('Research page', () => {
   it('features the newest research story and hides the feature while searching', async () => {
-    setHash('#/en/research');
+    setPath('/research');
     render(<App />);
     const newest = stories
       .filter((story) => story.type === 'research-story')
@@ -180,7 +180,7 @@ describe('Phone menu', () => {
       fireEvent.click(navButton(CHROME.en.floodWatch));
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(window.location.hash).toBe('#/en/flood-watch');
+    expect(window.location.pathname).toBe('/flood-watch');
     expect(document.querySelector('.site-header')?.classList.contains('menu-open')).toBe(false);
   });
 });
@@ -251,13 +251,30 @@ describe('Site footer', () => {
       fireEvent.click(droughtLink);
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(window.location.hash).toBe('#/en/drought-watch');
+    expect(window.location.pathname).toBe('/drought-watch');
 
     const somali = [...screen.getByRole('contentinfo').querySelectorAll('button')].find((b) => b.textContent === 'SO')!;
     await act(async () => {
       fireEvent.click(somali);
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(window.location.hash).toBe('#/so/drought-watch');
+    expect(window.location.pathname).toBe('/so/drought-watch');
+  });
+});
+
+describe('Clean addresses', () => {
+  it('redirects old #/ links to the clean address and opens the right page', () => {
+    window.history.replaceState(null, '', '/#/so/research');
+    render(<App />);
+    expect(window.location.pathname).toBe('/so/research');
+    expect(window.location.hash).toBe('');
+    expect(screen.getByRole('heading', { level: 1, name: CHROME.so.research })).toBeTruthy();
+  });
+
+  it('opens English pages without a language prefix', () => {
+    setPath('/research');
+    render(<App />);
+    expect(window.location.pathname).toBe('/research');
+    expect(screen.getByRole('heading', { level: 1, name: CHROME.en.research })).toBeTruthy();
   });
 });

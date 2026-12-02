@@ -82,7 +82,7 @@ describe('platform topbar', () => {
     expect(source).toContain('openRelated');
     expect(source).toContain("go({ screen: 'climate-impact', storyId: null, hazard: target.id })");
     expect(source).toContain("screen: story.type === 'research-story' ? 'research' : 'stories'");
-    expect(source).toContain('useHashRoute');
+    expect(source).toContain('useRoute');
     expect(source).toContain('RelatedLinks');
     expect(source).toContain('relatedTargetsForStory');
   });

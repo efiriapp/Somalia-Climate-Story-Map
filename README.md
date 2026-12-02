@@ -26,13 +26,15 @@ CI (`.github/workflows/ci.yml`) runs the tests and the build on every push to `m
 
 Every page has its own address, so links can be shared and the browser Back button works:
 
-- `#/en/stories`, `#/so/research`, `#/ar/about`
-- `#/en/stories/<story-id>` for one story
-- `#/en/climate-impact/floods` for one hazard (`floods`, `droughts`, `heat-waves`, `el-nino`, `la-nina`)
+- `/` (Stories, the home page), `/research`, `/flood-watch`
+- `/stories/<story-id>` and `/research/<story-id>` for one story
+- `/climate-impact/floods` for one hazard (`floods`, `droughts`, `heat-waves`, `el-nino`, `la-nina`)
 
-The first part is the language (`en`, `so`, `ar`). The last language a visitor chose is remembered in the browser.
+English addresses have no language prefix; Somali and Arabic add one: `/so/research`, `/ar/climate-impact/floods`, `/so/` for the Somali home page. The last language a visitor chose is remembered in the browser and used for the bare home page.
 
-Hash addresses work on any static host (GitHub Pages, Netlify, Cloudflare Pages, a plain web server) without rewrite rules.
+Old `#/en/...` links still work: they are redirected to the clean address.
+
+Clean addresses need the server to send every page path to `index.html`. The `.htaccess` written into `dist/` does this on Hostinger, Apache and LiteSpeed; other hosts need the equivalent "single-page app" rewrite (Netlify `_redirects`, Cloudflare Pages does it by default).
 
 ## Content
 

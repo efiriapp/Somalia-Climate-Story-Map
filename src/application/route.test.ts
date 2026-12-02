@@ -53,6 +53,33 @@ describe('formatRoute', () => {
   });
 
   it('drops details that do not belong to the screen', () => {
-    expect(formatRoute({ locale: 'en', screen: 'flood-watch', storyId: 'x', hazard: 'floods' })).toBe('#/en/flood-watch');
+    expect(formatRoute({ locale: 'en', screen: 'flood-watch', storyId: 'x', hazard: 'floods' })).toBe('/flood-watch');
+  });
+
+  it('writes clean paths: English without a prefix, Stories as the home page', () => {
+    expect(formatRoute({ locale: 'en', screen: 'research', storyId: null, hazard: null })).toBe('/research');
+    expect(formatRoute({ locale: 'en', screen: 'stories', storyId: null, hazard: null })).toBe('/');
+    expect(formatRoute({ locale: 'so', screen: 'stories', storyId: null, hazard: null })).toBe('/so/');
+    expect(formatRoute({ locale: 'ar', screen: 'climate-impact', storyId: null, hazard: 'floods' })).toBe('/ar/climate-impact/floods');
+    expect(formatRoute({ locale: 'en', screen: 'stories', storyId: 'green-champions', hazard: null })).toBe('/stories/green-champions');
+  });
+});
+
+describe('parseRoute with clean paths', () => {
+  it('treats a path without a language prefix as English', () => {
+    expect(parseRoute('/research', 'so')).toMatchObject({ locale: 'en', screen: 'research' });
+  });
+
+  it('uses the remembered language only for the bare home page', () => {
+    expect(parseRoute('/', 'ar')).toMatchObject({ locale: 'ar', screen: 'stories' });
+  });
+
+  it('reads a language prefix, screen and detail from a path', () => {
+    expect(parseRoute('/so/climate-impact/droughts')).toEqual({
+      locale: 'so',
+      screen: 'climate-impact',
+      storyId: null,
+      hazard: 'droughts',
+    });
   });
 });

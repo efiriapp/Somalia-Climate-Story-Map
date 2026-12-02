@@ -30,4 +30,12 @@ describe('live-site headers', () => {
     expect(config).toContain('Header always set Content-Security-Policy');
     expect(config).toContain('Options -Indexes');
   });
+
+  it('sends clean page addresses to index.html but serves real files as they are', () => {
+    const config = htaccess();
+    expect(config).toContain('RewriteEngine On');
+    expect(config).toContain('RewriteCond %{REQUEST_FILENAME} -f [OR]');
+    expect(config).toContain('RewriteRule ^ index.html [L]');
+    expect(config).not.toContain('ErrorDocument 404 /index.html');
+  });
 });

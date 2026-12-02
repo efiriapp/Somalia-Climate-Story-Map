@@ -44,7 +44,7 @@ const DroughtWatchPage = lazy(() =>
   import('./watch/DroughtWatchPage').then((module) => ({ default: module.DroughtWatchPage })),
 );
 import type { Screen } from '../application/route';
-import { useHashRoute } from './useHashRoute';
+import { useRoute } from './useRoute';
 import { usePageMeta } from './usePageMeta';
 import { useHeaderLayout } from './useHeaderLayout';
 
@@ -59,7 +59,7 @@ export default function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
-  const [route, navigate] = useHashRoute();
+  const [route, navigate] = useRoute();
   const { screen, locale } = route;
   const selectedId = route.storyId;
   const impactHazard = route.hazard;

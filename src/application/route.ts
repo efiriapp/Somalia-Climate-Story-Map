@@ -50,18 +50,25 @@ const safeDecode = (segment: string): string => {
 };
 
 /**
- * Parses a hash such as `#/so/research/some-story-id` into a route.
+ * Parses an address into a route. Accepts clean paths such as
+ * `/research`, `/so/research/some-story-id` and `/ar/climate-impact/floods`
+ * (English has no language prefix), and old hash links such as
+ * `#/en/research`, which are still shared around and get redirected.
  * Unknown or missing parts fall back to defaults so a bad link still opens the site.
  */
-export const parseRoute = (hash: string, fallbackLocale: Locale = 'en'): Route => {
-  const parts = hash
-    .replace(/^#\/?/, '')
+export const parseRoute = (address: string, fallbackLocale: Locale = 'en'): Route => {
+  const isHash = address.startsWith('#');
+  const parts = address
+    .replace(/^#/, '')
+    .replace(/[?#].*$/, '')
     .split('/')
     .filter(Boolean)
     .map(safeDecode);
 
   let index = 0;
-  let locale = fallbackLocale;
+  // A clean path without a language prefix is English; the bare home page
+  // (and old hash links without one) use the visitor's remembered language.
+  let locale: Locale = isHash || parts.length === 0 ? fallbackLocale : 'en';
   if (isLocale(parts[index])) {
     locale = parts[index] as Locale;
     index += 1;
@@ -79,16 +86,21 @@ export const parseRoute = (hash: string, fallbackLocale: Locale = 'en'): Route =
   };
 };
 
-/** Builds the hash for a route, e.g. `#/en/climate-impact/floods`. */
+/**
+ * Builds the clean path for a route, e.g. `/research`, `/so/climate-impact/floods`.
+ * English has no language prefix, and the Stories list is the home page (`/`).
+ */
 export const formatRoute = (route: Route): string => {
-  const parts: string[] = [route.locale, route.screen];
+  const parts: string[] = route.locale === 'en' ? [] : [route.locale];
+  const isHome = route.screen === DEFAULT_SCREEN && !route.storyId;
+  if (!isHome) parts.push(route.screen);
   if ((route.screen === 'research' || route.screen === 'stories') && route.storyId) {
     parts.push(encodeURIComponent(route.storyId));
   }
   if (route.screen === 'climate-impact' && route.hazard) {
     parts.push(route.hazard);
   }
-  return `#/${parts.join('/')}`;
+  return `/${parts.join('/')}${parts.length && isHome ? '/' : ''}`;
 };
 
 export const LOCALE_STORAGE_KEY = 'ice-story-map:locale';
