@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHROME } from '../application/locale';
 import { stories } from '../content/stories';
@@ -84,7 +84,7 @@ describe('App language', () => {
     setHash('#/en/climate-impact');
     render(<App />);
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: CHROME.en.languageArabic }));
+      fireEvent.click(within(document.querySelector<HTMLElement>('.site-header')!).getByRole('button', { name: CHROME.en.languageArabic }));
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(window.location.hash).toBe('#/ar/climate-impact');
@@ -239,5 +239,25 @@ describe('Stories slideshow', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('Site footer', () => {
+  it('opens pages and switches language from the footer', async () => {
+    render(<App />);
+    const footer = screen.getByRole('contentinfo');
+    const droughtLink = [...footer.querySelectorAll('button')].find((b) => b.textContent === CHROME.en.droughtWatch)!;
+    await act(async () => {
+      fireEvent.click(droughtLink);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(window.location.hash).toBe('#/en/drought-watch');
+
+    const somali = [...screen.getByRole('contentinfo').querySelectorAll('button')].find((b) => b.textContent === 'SO')!;
+    await act(async () => {
+      fireEvent.click(somali);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(window.location.hash).toBe('#/so/drought-watch');
   });
 });

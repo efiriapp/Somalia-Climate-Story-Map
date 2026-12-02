@@ -515,7 +515,12 @@ export default function App() {
       )}
       </Suspense>
       </ErrorBoundary>
-      {screen === 'global-stage' ? null : <SiteFooter />}
+      {screen === 'global-stage' ? null : <SiteFooter
+          onNavigate={(next) => {
+            openScreen(next);
+            scrollPageToTop();
+          }}
+        />}
     </div>
     </AutoplayProvider>
     </LocaleProvider>
